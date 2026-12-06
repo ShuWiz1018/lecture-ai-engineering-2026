@@ -1,0 +1,135 @@
+# 第7回 解答
+
+## 演習
+
+<!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
+
+- STEP 3 の plan の最後の行：`Plan: 36 to add, 0 to change, 0 to destroy.`
+- STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
+
+```text
+  # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "wLaoooYIl62rRhr3LpcUN2ME5TSAPDCbkJJ6kz9TmP8="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
+
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
+```
+
+- STEP 4 の apply の最後の行：`Apply complete! Resources: 36 added, 0 changed, 0 destroyed.`
+- STEP 4 の `cloudfront_distribution_id`：`E2ECCUY1Z2XRUX`
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：`HTTP/1.1 401 Unauthorized`
+- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
+
+ユーザーが実行・共有したログを記録。端末表示による行の折り返しだけを整えた。
+
+```text
+2026-12-06T16:22:12 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T16:22:13 Bedrock response: {"output": {"message": {"content": [{"text": "申し訳ありませんが、リアルタイムの気象情報を提供できません。最新の名古屋の天気予報を知りたい場合は、天気予報ウェブサイトや気象アプリ、放送局のウェブサイトなどを利用することをおすすめします。例えば、日本気象協会やYahoo!天気、Weather.comなどのサイトやアプリが便利です。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 9, "outputTokens": 75, "totalTokens": 84, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T16:22:13 REPORT RequestId: 00ca2c61-1b16-4554-b6d6-060b65dff5da Duration: 3053.21 ms Billed Duration: 3439 ms Memory Size: 128 MB Max Memory Used: 90 MB Init Duration: 385.40 ms
+2026-12-06T16:22:44 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T16:22:45 Bedrock response: {"output": {"message": {"content": [{"text": "申し訳ありませんが、リアルタイムの人口統計情報は提供できません。日本の最新の人口統計を知りたい場合は、政府の機関や統計局のウェブサイトをチェックすることをお勧めします。例えば、総務省統計局のホームページや日本政府のウェブサイトでは、最新の人口統計情報が更新されています。\n\n2023年1月1日時点での日本の総人口は約1億2490万人でしたが、最新の数字は公式の統計を参照してください。人口は年々変化するため、最新の情報が重要です。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 93, "outputTokens": 129, "totalTokens": 222, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T16:22:45 REPORT RequestId: 1a339e2b-cb31-415f-96e0-0e29e53eb885 Duration: 1261.34 ms Billed Duration: 1262 ms Memory Size: 128 MB Max Memory Used: 90 MB
+2026-12-06T16:22:53 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T16:22:53 Bedrock response: {"output": {"message": {"content": [{"text": "こんにちは！今日は何かお手伝いできることはありますか？天気予報、ニュース、何かの質問、あるいは単に挨拶を交わすのも良いですね。何でもお気軽にお尋ねください！"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 228, "outputTokens": 55, "totalTokens": 283, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T16:22:53 REPORT RequestId: 5ea94917-bb63-4154-af6d-a5b3bf9094ca Duration: 854.72 ms Billed Duration: 855 ms Memory Size: 128 MB Max Memory Used: 90 MB
+```
+
+- 気づき・疑問：
+
+## 宿題
+
+<!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
+
+- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
+- やったこと：
+- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
+- AI ツールを使った箇所と、自分で確かめた範囲：
+- 気づき・疑問：
+
+### 実装 の記録
+
+<!-- 実装まで進んだら書きます。 -->
+
+- 変更したところと理由：
+- plan の差分（最後の行と、変わるリソース）：
+- 変更の前後の結果（同じ質問での違い）：
+- 戻し方と、戻した結果：
+
+### 発展1 の記録
+
+<!-- 発展1 まで進んだら書きます。API キーは書きません。 -->
+
+- 接続先と、使ったモデル：
+- API の仕様（認証・リクエストとレスポンスの形）：
+- API キーの渡し方：
+- 観測した失敗と、その原因・修正の根拠：
+- 動作の結果（Lambda のログなど）：
+- 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
+
+### 発展2 の記録
+
+<!-- 発展2 まで進んだら書きます。plan やログは、必要な部分を貼り付けてかまいません（アカウント ID・メールアドレスは伏せます。plan は STEP 3 の手順 5 のコマンドの結果から貼ります）。 -->
+
+- 2-1 判断の基準（Green を出す前に決めたもの）：
+- 2-1 Green の変更：
+- 2-1 各段階の plan の最後の行（エイリアス化・カナリア・切り替え・切り戻し）：
+- 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：
+- 2-1 切り替えたか、切り戻したか、その理由：
+- 2-1 切り戻しにかかった時間：
+- 2-1 Terraform を通さずに切り戻したときの plan と、どちらにそろえたか：
+- 2-2 使った AI と、指示（貼り付け）：
+- 2-2 ① デプロイの報告と、自分の判断：
+- 2-2 ② カナリアの状況の報告と、自分の判断：
+- 2-2 ③ 切り替えの報告と、自分の判断：
+- 2-2 AI の誤り・ルールに反した動き、自分で行った 2-1 との違い：
+
+## 片付け
+
+<!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
+     期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
+
+- 片付けの状況：済 / 後で行う（予定の時期：　　）
+- `terraform destroy` の最後の行：
+- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
