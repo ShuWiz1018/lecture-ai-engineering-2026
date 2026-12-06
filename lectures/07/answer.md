@@ -4,20 +4,76 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：`Plan: 36 to add, 0 to change, 0 to destroy.`
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+  # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "wLaoooYIl62rRhr3LpcUN2ME5TSAPDCbkJJ6kz9TmP8="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：`Apply complete! Resources: 36 added, 0 changed, 0 destroyed.`
+- STEP 4 の `cloudfront_distribution_id`：`E2ECCUY1Z2XRUX`
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：`HTTP/1.1 401 Unauthorized`
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
-```text
+ユーザーが実行・共有したログを記録。端末表示による行の折り返しだけを整えた。
 
+```text
+2026-12-06T16:22:12 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T16:22:13 Bedrock response: {"output": {"message": {"content": [{"text": "申し訳ありませんが、リアルタイムの気象情報を提供できません。最新の名古屋の天気予報を知りたい場合は、天気予報ウェブサイトや気象アプリ、放送局のウェブサイトなどを利用することをおすすめします。例えば、日本気象協会やYahoo!天気、Weather.comなどのサイトやアプリが便利です。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 9, "outputTokens": 75, "totalTokens": 84, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T16:22:13 REPORT RequestId: 00ca2c61-1b16-4554-b6d6-060b65dff5da Duration: 3053.21 ms Billed Duration: 3439 ms Memory Size: 128 MB Max Memory Used: 90 MB Init Duration: 385.40 ms
+2026-12-06T16:22:44 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T16:22:45 Bedrock response: {"output": {"message": {"content": [{"text": "申し訳ありませんが、リアルタイムの人口統計情報は提供できません。日本の最新の人口統計を知りたい場合は、政府の機関や統計局のウェブサイトをチェックすることをお勧めします。例えば、総務省統計局のホームページや日本政府のウェブサイトでは、最新の人口統計情報が更新されています。\n\n2023年1月1日時点での日本の総人口は約1億2490万人でしたが、最新の数字は公式の統計を参照してください。人口は年々変化するため、最新の情報が重要です。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 93, "outputTokens": 129, "totalTokens": 222, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T16:22:45 REPORT RequestId: 1a339e2b-cb31-415f-96e0-0e29e53eb885 Duration: 1261.34 ms Billed Duration: 1262 ms Memory Size: 128 MB Max Memory Used: 90 MB
+2026-12-06T16:22:53 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T16:22:53 Bedrock response: {"output": {"message": {"content": [{"text": "こんにちは！今日は何かお手伝いできることはありますか？天気予報、ニュース、何かの質問、あるいは単に挨拶を交わすのも良いですね。何でもお気軽にお尋ねください！"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 228, "outputTokens": 55, "totalTokens": 283, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T16:22:53 REPORT RequestId: 5ea94917-bb63-4154-af6d-a5b3bf9094ca Duration: 854.72 ms Billed Duration: 855 ms Memory Size: 128 MB Max Memory Used: 90 MB
 ```
 
 - 気づき・疑問：
