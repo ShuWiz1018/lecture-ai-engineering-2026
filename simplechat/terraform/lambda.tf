@@ -3,6 +3,28 @@
 # ------------------------------------------------------------
 locals {
   chat_function_name = "${var.project_name}-chat"
+  use_gemini         = startswith(var.model_id, "gemini-")
+}
+
+# 名前・ARN等のメタデータだけを参照する。キーの値はTerraformで取得しない。
+data "aws_secretsmanager_secret" "gemini_api_key" {
+  count = local.use_gemini ? 1 : 0
+  name  = var.gemini_api_key_secret_name
+}
+
+data "aws_iam_policy_document" "chat_lambda_gemini" {
+  count = local.use_gemini ? 1 : 0
+  statement {
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [data.aws_secretsmanager_secret.gemini_api_key[0].arn]
+  }
+}
+
+resource "aws_iam_role_policy" "chat_lambda_gemini" {
+  count  = local.use_gemini ? 1 : 0
+  name   = "gemini-secret-read"
+  role   = aws_iam_role.chat_lambda.id
+  policy = data.aws_iam_policy_document.chat_lambda_gemini[0].json
 }
 
 # Lambda が引き受ける実行ロール
@@ -82,15 +104,18 @@ resource "aws_lambda_function" "chat" {
   source_code_hash = data.archive_file.chat_lambda.output_base64sha256
 
   environment {
-    variables = {
+    variables = merge({
       MODEL_ID                = var.model_id
       SHARED_BEDROCK_ROLE_ARN = var.shared_bedrock_role_arn
-    }
+      }, local.use_gemini ? {
+      GEMINI_API_KEY_SECRET_ARN = data.aws_secretsmanager_secret.gemini_api_key[0].arn
+    } : {})
   }
 
   depends_on = [
     aws_iam_role_policy_attachment.chat_lambda_basic,
     aws_iam_role_policy.chat_lambda_bedrock,
+    aws_iam_role_policy.chat_lambda_gemini,
     aws_cloudwatch_log_group.chat_lambda,
   ]
 }

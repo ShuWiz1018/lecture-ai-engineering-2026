@@ -47,9 +47,15 @@ variable "project_name" {
 }
 
 variable "model_id" {
-  description = "Lambda から呼び出す Bedrock のモデル ID（推論プロファイル ID）"
+  description = "Lambdaから呼び出すモデルID。gemini-で始まる場合はGemini API、それ以外はBedrock"
   type        = string
   default     = "us.amazon.nova-lite-v1:0"
+}
+
+variable "gemini_api_key_secret_name" {
+  description = "Gemini APIキーを保存済みのSecrets Managerの名前。キーの値は指定しない"
+  type        = string
+  default     = "simplechat/gemini-api-key"
 }
 
 # 第 7 回の授業のための一時的な仕組み。最終課題などでは利用不可。

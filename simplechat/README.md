@@ -193,3 +193,51 @@ terraform コマンドを途中で強制終了すると、ロックが残るこ�
 ```bash
 terraform force-unlock <ID>
 ```
+
+## 発展1：Gemini APIへの切り替え（Windowsでの追加手順）
+
+`model_id` が `gemini-` で始まるとき、LambdaはGeminiの `generateContent` APIを呼びます。
+APIキーはSecrets Managerの `simplechat/gemini-api-key` に事前登録します。
+Terraformはメタデータだけを参照し、Lambdaの環境変数には `GEMINI_API_KEY_SECRET_ARN` を渡します。
+Lambdaの追加権限は、そのSecretに対する `secretsmanager:GetSecretValue` だけです。
+キー本体をTerraform変数・コード・Lambda環境変数には書きません。
+
+`simplechat/terraform` にいるPowerShellから、まず単発のAPI接続を確認します。
+以下はリポジトリ直下の既存 `.env` を使い、キーを表示しません。実行するとGoogleへ1リクエスト送ります。
+
+```powershell
+uv run --link-mode copy --frozen --env-file "../../.env" python -X utf8 ../scripts/check-gemini.py
+```
+
+回答、実際の `modelVersion`、`usageMetadata` が表示されたら、設定ファイル `terraform.tfvars` の値を確認します。
+以下のHCLはファイルに書く設定であり、PowerShellで実行するコマンドではありません。
+
+```hcl
+model_id = "gemini-3.5-flash-lite"
+```
+
+初回演習の `day7.tfplan` と区別して計画を保存します。
+
+```powershell
+terraform fmt -check
+terraform validate
+terraform plan "-out=gemini.tfplan"
+```
+
+通常は、Secret読み取り用IAMポリシーの追加1件とLambdaの更新1件になります。
+削除や置換がなく、権限が対象Secretに限定され、環境変数がキー本体ではなくARNであることを確認します。
+計画の内容を確認してから `terraform apply "gemini.tfplan"` を実行します。
+
+ブラウザでは新しい会話を始め、Bedrockと同じ質問で確認します。
+ログは `Using model:`、`Gemini response:`、`REPORT` を対象にします。
+`Gemini response:` には終了理由とトークン数を記録し、APIキー・署名・内部思考・生レスポンス全体は記録しません。
+429・503やタイムアウトは画面にも再試行を案内し、キーや上流のエラー本文は表示しません。
+
+Nova Liteへ戻すときは `model_id = "us.amazon.nova-lite-v1:0"` に戻し、planとapplyをやり直します。
+Gemini用IAMポリシーとARNの環境変数は外れますが、CLIで作成したSecretは残るため、講座の片付け手順で別途削除します。
+
+ローカル検証はリポジトリ直下の `uv run --link-mode copy --frozen python -m pytest -q` で実行できます。
+LambdaのテストはAWS SDKとHTTP接続をモックし、実APIを呼びません。
+
+参照：[Gemini generateContent](https://aistudio.google.com/api-reference/generate-content/generate-content)、
+[Secrets Managerの取得とキャッシュ](https://docs.aws.amazon.com/secretsmanager/latest/userguide/retrieving-secrets-python-sdk.html)。
