@@ -159,7 +159,7 @@
 
 補足：変更前の17:50:50のログも入力33・出力508・終了理由 `MAX_TOKENS` だった。17:52:48のログは入力575で会話履歴が含まれた可能性があり、比較表から除外した。以前に適用後として報告された回答も、apply前だったため変更後の結果には使わない。
 
-- 戻し方と、戻した結果：比較後、ローカルの `maxOutputTokens` を128から512へ戻した。Geminiへの接続変更も同じファイルに含まれるため、ファイル全体の `git restore` は使っていない。ユーザーが復元用の `implementation-restore.tfplan` をapplyし、`Apply complete! Resources: 0 added, 1 changed, 0 destroyed.` を確認。Lambdaの更新は7秒で完了した。ローカルでは512へ戻しており、復元用計画の適用は完了した。ただし、復元用planの差分と、復元後に実際に生成した回答・トークン数は未確認。Geminiへの接続は維持している。
+- 戻し方と、戻した結果：比較後、ローカルの `maxOutputTokens` を128から512へ戻した。Geminiへの接続変更も同じファイルに含まれるため、ファイル全体の `git restore` は使っていない。ユーザーが復元用の `implementation-restore.tfplan` をapplyし、`Apply complete! Resources: 0 added, 1 changed, 0 destroyed.` を確認。Lambdaの更新は7秒で完了した。ローカルでは512へ戻しており、復元用計画の適用は完了した。ただし、復元用planの差分と、復元後に実際に生成した回答・トークン数は未確認。復元時点ではGeminiへの接続を維持し、その後、片付け時にAWS環境を削除した。
 
 ### 発展1 の記録
 
@@ -169,7 +169,7 @@
 - 失敗と修正：Secret登録時に `.env` が見つからなかったため、パスを `../../.env` に修正して登録できた。実APIのエラーは未観測。429・503・タイムアウト等の処理はモックで検証した。
 - デプロイ：planはIAMポリシー追加1件とLambda更新1件で、削除なし。適用結果は `Apply complete! Resources: 1 added, 1 changed, 0 destroyed.`。
 - 動作確認：ローカルの単発API呼び出しで回答を確認し、AWS適用後もLambdaログでGeminiの正常終了を確認した。テスト34件とTerraformのvalidateが成功した。
-- 元に戻した結果：発展2は実施せず、Gemini版を継続利用中。Bedrockへの復元は未実施。
+- 元に戻した結果：発展2は実施せず、Bedrockへの復元は未実施。Gemini版での確認後、最終的にAWS環境を削除した（片付け欄を参照）。
 
 AWS上の確認結果（2026-12-06 17:25:28 UTC）：
 
@@ -202,8 +202,8 @@ Lambda実行時間: 4824.29 ms
 <!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
-- 片付けの状況：後で行う（予定の時期：宿題を提出した当日中）。ユーザーがこの予定を指定した。現時点で削除は未実施。
-- `terraform destroy` の最後の行：未実施。片付け後に記録する。
-- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：未実施。Terraform管理リソースの削除後に実施し、結果を記録する。
+- 片付けの状況：実施済み（2026-12-07、日本時間）。第7回アプリのTerraform管理リソース37件とstate用バケットを削除した。GeminiのSecretは7日間の復旧期間付きで削除予約済み。
+- `terraform destroy` の最後の行：`terraform plan -destroy` で削除のみの計画を確認し、保存した計画をapplyした。完了行は `Apply complete! Resources: 0 added, 0 changed, 37 destroyed.`。削除後の `terraform state list` は0件だった。
+- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：WindowsのPowerShellとAWS CLIで同等の処理を実施。stateが空であること、backendの対象名とバケット所有者が講座用アカウントに一致することを確認し、全バージョン・削除マーカー計30件とバケットを削除した。`backend.hcl` も削除済み。結果：`state用バケット: 削除完了`。
 
-補足：GeminiのSecretはTerraform外で登録したため、terraform destroyだけでは削除されない。片付け時に、他で使っていないことを確認した上で別途削除を行い、結果を記録する。
+補足：Terraform外で登録した `simplechat/gemini-api-key` は別途、`--recovery-window-in-days 7` で削除予約し、メタデータのDeletedDateを確認した。完全削除までは復旧期間が残る。Google側のAPIキー本体やローカルの.envは削除・無効化していない。
