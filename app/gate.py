@@ -7,7 +7,7 @@
     uv run python -m app.gate --stage 0                                   # 段階0だけ（APIキー不要。CI 向け）
 
 記録を画面で見る:
-    uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000
+    uv run --with mlflow==3.18.0 python -m app.mlflow_store
 
 段階0: 回答を作らない検査。既存のテストを実行し、ベースラインから変わったものを表示する。LLM は呼ばない
 段階1: 退行ケース（data/eval/lec08_regression.jsonl）で回答を作り、ルールで判定する。1件でも不合格なら止める
@@ -26,10 +26,12 @@ from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 
+from app.mlflow_store import storage_dir, tracking_uri
+
 ROOT = Path(__file__).resolve().parent.parent
 GATE_CONFIG = ROOT / "data" / "eval" / "lec08_gate.json"
 BASELINE = ROOT / "data" / "eval" / "lec08_baseline.json"
-MLFLOW_DIR = ROOT / ".cache" / "mlflow"
+MLFLOW_DIR = storage_dir()
 EXPERIMENT = "lec08-gate"
 
 # 回答の中の出典「第N回・PDF p.N」。N（回）を取り出す
@@ -78,9 +80,9 @@ def start_recording():
     # app.agent を import する前に呼ぶ。後から呼ぶと、モデルとツールの呼び出しがトレースに残らない
     mlflow.pydantic_ai.autolog()
     MLFLOW_DIR.mkdir(parents=True, exist_ok=True)
-    mlflow.set_tracking_uri(f"sqlite:///{MLFLOW_DIR / 'mlflow.db'}")
+    mlflow.set_tracking_uri(tracking_uri(MLFLOW_DIR))
     if mlflow.get_experiment_by_name(EXPERIMENT) is None:
-        # トレースの本体も .cache/mlflow/ に置く（指定しないと、実行した場所に mlruns/ ができる）
+        # 成果物も同じ保存先へ置く。Windowsの既定はOneDrive外。
         mlflow.create_experiment(EXPERIMENT, artifact_location=(MLFLOW_DIR / "artifacts").as_uri())
     mlflow.set_experiment(EXPERIMENT)
     return mlflow
@@ -369,7 +371,7 @@ def main(argv: list[str] | None = None) -> int:
             mlflow.flush_trace_async_logging()
             print(f"[run] MLflow に記録しました（experiment: {EXPERIMENT} ／ run: {name}）")
             print("  画面で見るには、別のターミナルで次を実行します:")
-            print("  uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000")
+            print("  uv run --link-mode copy --frozen --with mlflow==3.18.0 python -X utf8 -m app.mlflow_store")
 
         if args.save_baseline:
             BASELINE.write_text(json.dumps({
