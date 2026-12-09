@@ -54,5 +54,5 @@ MLflowの記録で、モデル以外の指示・ツール・索引・埋め込�
 ### 発展：GitHub Actionsの準備
 
 - 配布テンプレート `lectures/08/gate.yml` を `.github/workflows/gate.yml` へ内容を変えずに配置した。PR作成・更新時と手動実行時に動き、段階0はAPIなし、段階1はActions SecretのAPIキーを使う。Secretが未登録の場合は段階1を省略して警告する。
-- 対象リポジトリのActionsが有効であることを確認した。Actions用の `GEMINI_API_KEY` は未登録で、登録は保留している。
+- 対象リポジトリのActionsが有効であることを確認した。本人の承認を受け、ローカルのキーをActions Secret `GEMINI_API_KEY` に登録し、登録名を確認した。キーの値は表示・記録していない。
 - 検証用の不合格PR、指示復元後のActions再実行は未実施。現時点では準備段階であり、発展課題の完了とはしていない。
